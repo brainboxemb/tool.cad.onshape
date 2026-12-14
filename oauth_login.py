@@ -282,7 +282,7 @@ def main():
         token = session["access_token"]
         root.clipboard_clear()
         root.clipboard_append(token)
-        status.set("Copied temporary token. Paste into DUTCHMAN_ONSHAPE_BEARER_TOKEN. Clipboard clears in 60 seconds if unchanged.")
+        status.set("Copied temporary token. Paste into ONSHAPE_OAUTH_ACCESS_TOKEN. Clipboard clears in 60 seconds if unchanged.")
         def clear():
             try:
                 if root.clipboard_get() == token:

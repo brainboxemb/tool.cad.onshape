@@ -12,7 +12,7 @@ Read-only retrieval of Onshape designs for offline CAD analysis. Dutchman is the
 1. Change repository visibility to Private; optionally rename to `tool.cad.onshape.PRV`.
 2. Verify GitHub integration access after the change. Use repository Actions secrets only after owner review of trusted MAIN workflow code. Restrict changes to MAIN.
 3. Review the upstream engine and configure the exact digest from `dutchman-image.txt` as repository variable `DUTCHMAN_IMAGE`. The workflow rejects a different digest.
-4. Choose OAuth or API keys. For OAuth, see [desktop login](docs/oauth.md) and add a temporary access token as repository secret `DUTCHMAN_ONSHAPE_BEARER_TOKEN`. For API-key authentication, add `ONSHAPE_ACCESS_KEY` and `ONSHAPE_SECRET_KEY` with read-only permissions. Never paste credentials into source, logs, URLs or chat.
+4. Choose OAuth or API keys. For OAuth, see [desktop login](docs/oauth.md) and add a temporary access token as repository secret `ONSHAPE_OAUTH_ACCESS_TOKEN`. For API-key authentication, add `ONSHAPE_ACCESS_KEY` and `ONSHAPE_SECRET_KEY` with read-only permissions. Never paste credentials into source, logs, URLs or chat.
 5. In Actions, run **Fetch Onshape**, supplying a specific Part Studio or assembly URL. Retrieve the private artifact for analysis. Fetching uses the default configuration of the requested tab. An immutable Onshape version URL is preferable for repeatability.
 
 The bundle holds API data, not a guarantee of recovered feature history. Conversion and feature mapping need separate verification. The existing STEP reference remains independent.

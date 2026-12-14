@@ -6,10 +6,12 @@ Run the Windows artifact OnshapeLogin.exe from the CI run, or run `python oauth_
 
 ## First private fetch
 
-After review and private-repository conversion, use Copy access token and paste it into the repository Actions secret DUTCHMAN_ONSHAPE_BEARER_TOKEN. Start Fetch Onshape on MAIN with authentication=oauth. Access tokens normally expire after about an hour. Refresh locally and replace the secret for another run. Do not use clipboard synchronization for credentials; clipboard history can retain copied tokens. Revoke authorization in Onshape if exposure is suspected. No refresh token or client secret needs to be put into GitHub for this initial approach.
+After review and private-repository conversion, use Copy access token and paste it into the repository Actions secret ONSHAPE_OAUTH_ACCESS_TOKEN. Start Fetch Onshape on MAIN with authentication=oauth. Access tokens normally expire after about an hour. Refresh locally and replace the secret for another run. Do not use clipboard synchronization for credentials; clipboard history can retain copied tokens. Revoke authorization in Onshape if exposure is suspected. No refresh token or client secret needs to be put into GitHub for this initial approach.
 
 Unattended token rotation in Actions is deliberately not implemented. It needs a durable secure state store with atomic updates and serialized refresh; a static refresh-token secret alone is insufficient. Real Onshape authorization and the live fetch are acceptance steps, not results from synthetic CI.
 
 The EXE is an unsigned development artifact, not a released installer. Review its source and build before entering credentials.
 
 Source: https://onshape-public.github.io/docs/auth/oauth/
+
+The repository credential contract is `ONSHAPE_OAUTH_ACCESS_TOKEN`. The fetch workflow maps it to the Dutchman-specific environment variable only at the engine boundary. Other Onshape API clients can reuse the same repository credential without depending on Dutchman naming.

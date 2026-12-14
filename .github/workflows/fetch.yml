@@ -56,14 +56,16 @@ jobs:
           DOCUMENT_URL: ${{ inputs.document_url }}
           DUTCHMAN_IMAGE: ${{ vars.DUTCHMAN_IMAGE }}
           AUTH_METHOD: ${{ inputs.authentication }}
-          DUTCHMAN_ONSHAPE_BEARER_TOKEN: ${{ secrets.DUTCHMAN_ONSHAPE_BEARER_TOKEN }}
+          ONSHAPE_OAUTH_ACCESS_TOKEN: ${{ secrets.ONSHAPE_OAUTH_ACCESS_TOKEN }}
           ONSHAPE_ACCESS_KEY: ${{ secrets.ONSHAPE_ACCESS_KEY }}
           ONSHAPE_SECRET_KEY: ${{ secrets.ONSHAPE_SECRET_KEY }}
         run: |
           set -eu
           case "$AUTH_METHOD" in
             oauth)
-              test -n "$DUTCHMAN_ONSHAPE_BEARER_TOKEN"
+              test -n "$ONSHAPE_OAUTH_ACCESS_TOKEN"
+              export DUTCHMAN_ONSHAPE_BEARER_TOKEN="$ONSHAPE_OAUTH_ACCESS_TOKEN"
+              unset ONSHAPE_OAUTH_ACCESS_TOKEN
               auth_args=(--env DUTCHMAN_ONSHAPE_BEARER_TOKEN)
               unset ONSHAPE_ACCESS_KEY ONSHAPE_SECRET_KEY
               ;;
@@ -71,7 +73,7 @@ jobs:
               test -n "$ONSHAPE_ACCESS_KEY"
               test -n "$ONSHAPE_SECRET_KEY"
               auth_args=(--env ONSHAPE_ACCESS_KEY --env ONSHAPE_SECRET_KEY)
-              unset DUTCHMAN_ONSHAPE_BEARER_TOKEN
+              unset ONSHAPE_OAUTH_ACCESS_TOKEN DUTCHMAN_ONSHAPE_BEARER_TOKEN
               ;;
             *) exit 1 ;;
           esac
