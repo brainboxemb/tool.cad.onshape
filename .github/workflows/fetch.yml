@@ -1,0 +1,77 @@
+name: Fetch Onshape
+on:
+  workflow_dispatch:
+    inputs:
+      document_url:
+        description: Canonical Onshape Part Studio or assembly URL
+        required: true
+        type: string
+permissions:
+  contents: read
+jobs:
+  policy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Require private MAIN and owner dispatch
+        env:
+          PRIVATE_REPO: ${{ github.event.repository.private }}
+          REF: ${{ github.ref }}
+          ACTOR: ${{ github.actor }}
+          OWNER: ${{ github.repository_owner }}
+          TRIGGERING_ACTOR: ${{ github.triggering_actor }}
+        run: |
+          set -eu
+          test "$PRIVATE_REPO" = true
+          test "$REF" = refs/heads/main
+          test "$ACTOR" = "$OWNER"
+          test "$TRIGGERING_ACTOR" = "$OWNER"
+  fetch:
+    needs: policy
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: onshape-read
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Validate inputs and pull pinned image
+        env:
+          DOCUMENT_URL: ${{ inputs.document_url }}
+          DUTCHMAN_IMAGE: ${{ vars.DUTCHMAN_IMAGE }}
+        run: |
+          set -eu
+          python3 onshape_tool.py validate-url "$DOCUMENT_URL"
+          python3 onshape_tool.py validate-image "$DUTCHMAN_IMAGE"
+          docker pull "$DUTCHMAN_IMAGE"
+          mkdir -m 700 output
+      - name: Fetch private bundle
+        env:
+          DOCUMENT_URL: ${{ inputs.document_url }}
+          DUTCHMAN_IMAGE: ${{ vars.DUTCHMAN_IMAGE }}
+          ONSHAPE_ACCESS_KEY: ${{ secrets.ONSHAPE_ACCESS_KEY }}
+          ONSHAPE_SECRET_KEY: ${{ secrets.ONSHAPE_SECRET_KEY }}
+        run: |
+          set -eu
+          test -n "$ONSHAPE_ACCESS_KEY"
+          test -n "$ONSHAPE_SECRET_KEY"
+          if ! docker run --rm --pull never --user "$(id -u):$(id -g)" \
+            --cap-drop ALL --security-opt no-new-privileges --read-only \
+            --tmpfs /tmp:rw,nosuid,nodev --env HOME=/tmp \
+            --env ONSHAPE_ACCESS_KEY --env ONSHAPE_SECRET_KEY \
+            --volume "$PWD/output:/work" "$DUTCHMAN_IMAGE" \
+            onshape fetch "$DOCUMENT_URL" --out snapshot.onshape-bundle >/dev/null 2>&1; then
+            echo "Onshape retrieval failed; check authorized access and reviewed engine."
+            exit 1
+          fi
+          test -s output/snapshot.onshape-bundle
+      - name: Inventory retrieved bundle
+        run: python3 onshape_tool.py inventory output/snapshot.onshape-bundle output/inventory.json
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: onshape-bundle
+          path: |
+            output/snapshot.onshape-bundle
+            output/inventory.json
+          retention-days: 7
+          if-no-files-found: error

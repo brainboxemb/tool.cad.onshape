@@ -1,0 +1,11 @@
+__pycache__/
+*.py[cod]
+.env
+.env.*
+*.onshape-bundle
+*.sc
+*.step
+*.stp
+*.x_t
+/output/
+/downloads/
