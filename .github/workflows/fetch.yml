@@ -43,6 +43,7 @@ jobs:
           set -eu
           python3 onshape_tool.py validate-url "$DOCUMENT_URL"
           python3 onshape_tool.py validate-image "$DUTCHMAN_IMAGE"
+          test "$DUTCHMAN_IMAGE" = "$(cat dutchman-image.txt)"
           docker pull "$DUTCHMAN_IMAGE"
           mkdir -m 700 output
       - name: Fetch private bundle

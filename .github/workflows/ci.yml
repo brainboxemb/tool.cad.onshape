@@ -14,11 +14,16 @@ jobs:
         with:
           persist-credentials: false
       - run: python3 -m unittest discover -s tests -v
-      - name: Discover and smoke-test upstream engine (no secrets)
+      - name: Smoke-test pinned upstream engine (no secrets)
         run: |
           set -eu
-          image=ghcr.io/dutchman-cad/dutchman:latest
+          image="$(cat dutchman-image.txt)"
+          python3 onshape_tool.py validate-image "$image"
           docker pull "$image"
           docker image inspect --format '{{index .RepoDigests 0}}' "$image"
           docker run --rm --network none "$image" --version
-          docker run --rm --network none "$image" onshape fetch --help
+          mkdir -m 700 output
+          docker run --rm --network none --pull never --user "$(id -u):$(id -g)" \
+            --cap-drop ALL --security-opt no-new-privileges --read-only \
+            --tmpfs /tmp:rw,nosuid,nodev --env HOME=/tmp \
+            --volume "$PWD/output:/work" "$image" onshape fetch --help
