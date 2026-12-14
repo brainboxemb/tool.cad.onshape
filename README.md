@@ -1,5 +1,8 @@
 # Onshape retrieval tool
 
+> [!WARNING]
+> **Experimental — live Onshape integration is untested.** Credential-free CI and Dutchman CLI smoke tests have passed, but real API-key/OAuth authentication, document retrieval, bundle compatibility and CAD conversion have not been verified end to end. Do not configure real credentials until the repository is private and the security review is complete.
+
 Read-only retrieval of Onshape designs for offline CAD analysis. Dutchman is the upstream fetch/conversion engine. This repository starts public for credential-free testing; authenticated retrieval is allowed only after it becomes private and an immutable engine image has been reviewed and pinned.
 
 ## Workflows
@@ -17,9 +20,21 @@ Read-only retrieval of Onshape designs for offline CAD analysis. Dutchman is the
 
 The bundle holds API data, not a guarantee of recovered feature history. Conversion and feature mapping need separate verification. The existing STEP reference remains independent.
 
+## Repository credential contract
+
+Configure secrets only in the private repository under Settings → Secrets and variables → Actions.
+
+| Repository secret | Purpose |
+| --- | --- |
+| `ONSHAPE_OAUTH_ACCESS_TOKEN` | Temporary Onshape OAuth access token |
+| `ONSHAPE_ACCESS_KEY` | API-key authentication: access key |
+| `ONSHAPE_SECRET_KEY` | API-key authentication: secret key |
+
+Use either OAuth or the API-key pair. The workflow maps the neutral OAuth secret to the Dutchman-specific environment variable only at the engine boundary. No refresh token or OAuth client secret is needed in GitHub for the current manual handoff; automatic refresh is not implemented.
+
 ## Windows login
 
-The Windows CI job builds `OnshapeLogin.exe` from source without application credentials. It is an unsigned development artifact. See [OAuth instructions](docs/oauth.md).
+The standalone Rust login application is developed in [tool.rs.onshape.login](https://github.com/brainboxemb/tool.rs.onshape.login). Its unsigned Windows development build contains no credentials. The earlier Python prototype in this branch is not the recommended executable. See [OAuth instructions](docs/oauth.md) for the token handoff; use the neutral secret name above.
 
 ## Local checks
 
