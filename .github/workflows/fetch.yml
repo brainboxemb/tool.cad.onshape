@@ -6,6 +6,12 @@ on:
         description: Canonical Onshape Part Studio or assembly URL
         required: true
         type: string
+      authentication:
+        description: Authentication method
+        type: choice
+        options: [oauth, api-key]
+        default: oauth
+        required: true
 permissions:
   contents: read
 jobs:
@@ -30,7 +36,6 @@ jobs:
     needs: policy
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    environment: onshape-read
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
@@ -50,18 +55,32 @@ jobs:
         env:
           DOCUMENT_URL: ${{ inputs.document_url }}
           DUTCHMAN_IMAGE: ${{ vars.DUTCHMAN_IMAGE }}
+          AUTH_METHOD: ${{ inputs.authentication }}
+          DUTCHMAN_ONSHAPE_BEARER_TOKEN: ${{ secrets.DUTCHMAN_ONSHAPE_BEARER_TOKEN }}
           ONSHAPE_ACCESS_KEY: ${{ secrets.ONSHAPE_ACCESS_KEY }}
           ONSHAPE_SECRET_KEY: ${{ secrets.ONSHAPE_SECRET_KEY }}
         run: |
           set -eu
-          test -n "$ONSHAPE_ACCESS_KEY"
-          test -n "$ONSHAPE_SECRET_KEY"
+          case "$AUTH_METHOD" in
+            oauth)
+              test -n "$DUTCHMAN_ONSHAPE_BEARER_TOKEN"
+              auth_args=(--env DUTCHMAN_ONSHAPE_BEARER_TOKEN)
+              unset ONSHAPE_ACCESS_KEY ONSHAPE_SECRET_KEY
+              ;;
+            api-key)
+              test -n "$ONSHAPE_ACCESS_KEY"
+              test -n "$ONSHAPE_SECRET_KEY"
+              auth_args=(--env ONSHAPE_ACCESS_KEY --env ONSHAPE_SECRET_KEY)
+              unset DUTCHMAN_ONSHAPE_BEARER_TOKEN
+              ;;
+            *) exit 1 ;;
+          esac
           if ! docker run --rm --pull never --user "$(id -u):$(id -g)" \
             --cap-drop ALL --security-opt no-new-privileges --read-only \
             --tmpfs /tmp:rw,nosuid,nodev --env HOME=/tmp \
-            --env ONSHAPE_ACCESS_KEY --env ONSHAPE_SECRET_KEY \
+            "${auth_args[@]}" \
             --volume "$PWD/output:/work" "$DUTCHMAN_IMAGE" \
-            onshape fetch "$DOCUMENT_URL" --out snapshot.onshape-bundle >/dev/null 2>&1; then
+            onshape fetch "$DOCUMENT_URL" --out /work/snapshot.onshape-bundle --max-calls 100 --yes >/dev/null 2>&1; then
             echo "Onshape retrieval failed; check authorized access and reviewed engine."
             exit 1
           fi

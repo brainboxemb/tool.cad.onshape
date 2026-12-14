@@ -5,17 +5,21 @@ Read-only retrieval of Onshape designs for offline CAD analysis. Dutchman is the
 ## Workflows
 
 - **CI** runs on pushes and pull requests without credentials. It validates the bundle inventory code and checks the published Dutchman container and command interface. The initial public smoke test resolved Dutchman 0.5.3; subsequent CI uses the immutable digest in `dutchman-image.txt`. See [verification](docs/verification.md).
-- **Fetch Onshape** is manually dispatched on MAIN only, in a private repository. It requires the protected `onshape-read` environment and a reviewed immutable image digest in repository variable `DUTCHMAN_IMAGE`. It saves a bundle and a structural inventory as a short-lived private artifact. No catalog publication or automatic conversion is performed.
+- **Fetch Onshape** is manually dispatched on MAIN only, in a private repository. It requires owner authorization and a reviewed immutable image digest in repository variable `DUTCHMAN_IMAGE`. It saves a bundle and a structural inventory as a short-lived private artifact. No catalog publication or automatic conversion is performed.
 
 ## Private setup (after public CI and owner review)
 
 1. Change repository visibility to Private; optionally rename to `tool.cad.onshape.PRV`.
-2. Verify GitHub integration access after the change. Create environment `onshape-read` and restrict deployments to MAIN if supported. Private environment secrets require an eligible GitHub plan; if unavailable, stop and review the repository-secret alternative before adding credentials. Owner-only manual dispatch remains mandatory; required-reviewer protection is not available on all plans.
+2. Verify GitHub integration access after the change. Use repository Actions secrets only after owner review of trusted MAIN workflow code. Restrict changes to MAIN.
 3. Review the upstream engine and configure the exact digest from `dutchman-image.txt` as repository variable `DUTCHMAN_IMAGE`. The workflow rejects a different digest.
-4. Create an Onshape API key with read profile and read documents permissions only. Add `ONSHAPE_ACCESS_KEY` and `ONSHAPE_SECRET_KEY` as environment secrets. Never paste their values into source, logs, URLs or chat.
+4. Choose OAuth or API keys. For OAuth, see [desktop login](docs/oauth.md) and add a temporary access token as repository secret `DUTCHMAN_ONSHAPE_BEARER_TOKEN`. For API-key authentication, add `ONSHAPE_ACCESS_KEY` and `ONSHAPE_SECRET_KEY` with read-only permissions. Never paste credentials into source, logs, URLs or chat.
 5. In Actions, run **Fetch Onshape**, supplying a specific Part Studio or assembly URL. Retrieve the private artifact for analysis. Fetching uses the default configuration of the requested tab. An immutable Onshape version URL is preferable for repeatability.
 
 The bundle holds API data, not a guarantee of recovered feature history. Conversion and feature mapping need separate verification. The existing STEP reference remains independent.
+
+## Windows login
+
+The Windows CI job builds `OnshapeLogin.exe` from source without application credentials. It is an unsigned development artifact. See [OAuth instructions](docs/oauth.md).
 
 ## Local checks
 

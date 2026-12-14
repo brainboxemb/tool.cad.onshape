@@ -27,3 +27,25 @@ jobs:
             --cap-drop ALL --security-opt no-new-privileges --read-only \
             --tmpfs /tmp:rw,nosuid,nodev --env HOME=/tmp \
             --volume "$PWD/output:/work" "$image" onshape fetch --help
+  windows-login:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065b
+        with:
+          python-version: '3.12'
+      - run: python -m unittest discover -s tests -v
+      - name: Build unsigned Windows test executable
+        run: |
+          python -m pip install pyinstaller==6.11.1
+          python -m PyInstaller --clean --noconfirm --onefile --windowed --name OnshapeLogin oauth_login.py
+          Get-FileHash dist/OnshapeLogin.exe -Algorithm SHA256
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: OnshapeLogin-Windows
+          path: dist/OnshapeLogin.exe
+          if-no-files-found: error
+          retention-days: 7
