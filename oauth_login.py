@@ -87,6 +87,10 @@ def receive_code(client_id, *, open_browser=webbrowser.open, timeout=180, port=8
     expected_host = f"localhost:{port}"
 
     class Handler(BaseHTTPRequestHandler):
+        def setup(self):
+            self.request.settimeout(3)
+            super().setup()
+
         def log_message(self, *_):
             pass
 
@@ -239,11 +243,15 @@ def main():
         def worker():
             try:
                 token = login(cid, secret) if kind == "login" else refresh(cid, secret, previous)
-                if keep:
-                    save_grant(path, cid, secret, token)
-                else:
-                    path.unlink(missing_ok=True)
-                results.put((token, "Access granted. Temporary token available."))
+                message = "Access granted. Temporary token available."
+                try:
+                    if keep:
+                        save_grant(path, cid, secret, token)
+                    else:
+                        path.unlink(missing_ok=True)
+                except (OSError, LoginError):
+                    message = "Access granted, but local grant storage could not be updated. Refresh remains available in this session."
+                results.put((token, message))
             except LoginError as exc:
                 results.put((None, str(exc)))
             except Exception:

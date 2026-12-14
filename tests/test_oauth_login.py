@@ -2,6 +2,10 @@ import json
 import os
 from pathlib import Path
 import tempfile
+import threading
+import socket
+from urllib.request import Request, urlopen
+from urllib.error import HTTPError
 import unittest
 from unittest.mock import patch
 from urllib.parse import urlsplit, parse_qs
@@ -23,6 +27,36 @@ class OAuthTests(unittest.TestCase):
                      "/?state=nonce&code=", "/?state=nonce&state=nonce&code=x"):
             with self.subTest(path=path), self.assertRaises(auth.LoginError):
                 auth.callback_code(path, "nonce")
+
+    def test_loopback_callback(self):
+        # Use a free loopback port and simulate the browser callback, not Onshape.
+        with socket.socket() as sock:
+            sock.bind(("127.0.0.1", 0))
+            port = sock.getsockname()[1]
+        errors = []
+        browser_threads = []
+        def browser(_url):
+            def simulate():
+                try:
+                    endpoint = f"http://127.0.0.1:{port}/"
+                    headers = {"Host": f"localhost:{port}"}
+                    with self.assertRaises(HTTPError) as rejected:
+                        urlopen(Request(endpoint+"?state=wrong&code=bad", headers=headers), timeout=3)
+                    self.assertEqual(rejected.exception.code, 400)
+                    with urlopen(Request(endpoint+"?state=nonce&code=good", headers=headers), timeout=3) as reply:
+                        self.assertEqual(reply.status, 200)
+                except Exception as exc:
+                    errors.append(exc)
+            thread = threading.Thread(target=simulate)
+            thread.start()
+            browser_threads.append(thread)
+            return True
+        self.assertEqual(auth.receive_code("client", open_browser=browser, timeout=5,
+                                           port=port, state="nonce"), "good")
+        for thread in browser_threads:
+            thread.join(5)
+            self.assertFalse(thread.is_alive())
+        self.assertEqual(errors, [])
 
     def test_token_exchange(self):
         with patch.object(auth, "build_opener") as opener:
